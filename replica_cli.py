@@ -23,6 +23,7 @@ from urllib.parse import quote, urlsplit
 
 import requests
 
+CLI_VERSION = '0.14.0'
 DEFAULT_SERVER = 'https://replica-studio.upupup.today'
 BUSY = {'queued', 'analyzing', 'planning', 'making_portraits', 'generating', 'exporting', 'translating', 'replacing_logo'}
 PAID = ('portraits', 'analyze', 'plan', 'videos', 'export', 'translate', 'logo_replace')
@@ -170,6 +171,10 @@ def cmd_logout(args):
     if existed:
         path.unlink()
     return {'logged_out': existed, 'note': '本机已删除令牌；要让它在服务端也失效，请到工作台 /cli 页面撤销'}
+
+
+def cmd_server_info(args):
+    return client_from(args, require_token=False).json('GET', '/api/cli/info', authed=False)
 
 
 def cmd_whoami(args):
@@ -366,6 +371,7 @@ def cmd_delete_project(args):
 
 def build_parser():
     parser = argparse.ArgumentParser(prog='replica', description='Replica Studio 命令行（用自己的账号；令牌可在工作台 /cli 页面撤销）')
+    parser.add_argument('--version', action='version', version=f'%(prog)s {CLI_VERSION}', help='显示本机 CLI 版本')
     parser.add_argument('--server', help=f'服务器地址（默认 {DEFAULT_SERVER}，或环境变量 REPLICA_SERVER）')
     parser.add_argument('--json', action='store_true', help='输出 JSON（给 agent 和脚本用）')
     sub = parser.add_subparsers(dest='command', required=True)
@@ -374,6 +380,7 @@ def build_parser():
     p.add_argument('--no-browser', action='store_true', help='不自动打开浏览器')
     p.set_defaults(func=cmd_login)
     sub.add_parser('logout', help='删除本机保存的令牌').set_defaults(func=cmd_logout)
+    sub.add_parser('server-info', help='查看服务器版本和 CLI 令牌支持的权限').set_defaults(func=cmd_server_info)
     sub.add_parser('whoami', help='当前令牌对应的账号、权限和今天的用量').set_defaults(func=cmd_whoami)
     p = sub.add_parser('projects', help='列出项目和人物组')
     p.add_argument('--limit', type=int, default=0)

@@ -1,53 +1,5 @@
-# Replica Studio CLI 0.13.2
+# Replica Studio CLI 0.14.0
 
-Standalone CLI exported from the Replica Studio `v0.13.2` source tag.
+CLI 从这个版本起独立发布。运行 `python replica_cli.py --version` 可直接确认已安装的客户端版本；运行 `python replica_cli.py --json server-info` 可查询当前服务器版本和支持的令牌权限。
 
-## What's Changed Since 0.12.0
-
-- No CLI source changes. The standalone client is byte-for-byte identical to
-  `v0.12.0`; this release aligns the public CLI version and provenance with the
-  current formally released Replica Studio version.
-
-## Assets
-
-- `replica_cli.py`
-- `replica_cli.py.sha256`
-
-## Requirements
-
-- Python 3.11+
-- `requests>=2.32,<3`
-
-## Download And Verify
-
-```bash
-VERSION=0.13.2
-BASE="https://github.com/yongchangwang-gt/replica-studio-cli/releases/download/v${VERSION}"
-
-curl -fLO "$BASE/replica_cli.py"
-curl -fLO "$BASE/replica_cli.py.sha256"
-sha256sum -c replica_cli.py.sha256
-```
-
-On macOS:
-
-```bash
-shasum -a 256 -c replica_cli.py.sha256
-```
-
-The expected SHA-256 for `replica_cli.py` is:
-
-```text
-4e79376e1cd4b1eb2af988f021c8f99345a60d1c0d715eb2c5529a98618e0a81
-```
-
-## Run
-
-```bash
-python3 -m pip install "requests>=2.32,<3"
-python3 replica_cli.py --help
-python3 replica_cli.py login --label "My computer"
-```
-
-The Replica Studio application server and deployment materials are not included
-in this repository or release.
+安装和升级使用相同的两份资产。下载后先用 `replica_cli.py.sha256` 校验 `replica_cli.py`，再替换原脚本。支持 Python 3.11+ 和 `requests>=2.32,<3`，沿用现有登录配置。完整步骤见[本版安装说明](https://github.com/yongchangwang-gt/replica-studio-cli/blob/v0.14.0/README.md#安装和升级)。
