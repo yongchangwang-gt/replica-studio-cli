@@ -1,19 +1,12 @@
-# Replica Studio CLI 0.12.0
+# Replica Studio CLI 0.13.2
 
-Standalone CLI exported from the Replica Studio `v0.12.0` source tag.
+Standalone CLI exported from the Replica Studio `v0.13.2` source tag.
 
-## What's Changed Since 0.10.6
+## What's Changed Since 0.12.0
 
-- Added `portrait` to set a character portrait from a local image, the character
-  library, or the character's history.
-- Added `styles` and `style` to inspect and change art styles, including custom
-  style descriptions and project-wide updates.
-- `show` now includes cast identifiers, current portraits, style selection, and
-  review findings for scripted workflows.
-- `upload` now uploads without starting paid analysis by default. Use
-  `--analyze --yes` to opt in; `--no-analyze` remains supported for compatibility.
-- Paid actions still require the appropriate token scope and explicit `--yes`.
-  Server-side rate or usage limits may still apply.
+- No CLI source changes. The standalone client is byte-for-byte identical to
+  `v0.12.0`; this release aligns the public CLI version and provenance with the
+  current formally released Replica Studio version.
 
 ## Assets
 
@@ -28,7 +21,7 @@ Standalone CLI exported from the Replica Studio `v0.12.0` source tag.
 ## Download And Verify
 
 ```bash
-VERSION=0.12.0
+VERSION=0.13.2
 BASE="https://github.com/yongchangwang-gt/replica-studio-cli/releases/download/v${VERSION}"
 
 curl -fLO "$BASE/replica_cli.py"
