@@ -23,7 +23,7 @@ from urllib.parse import quote, urlsplit
 
 import requests
 
-CLI_VERSION = '0.14.0'
+CLI_VERSION = '0.15.0'
 DEFAULT_SERVER = 'https://replica-studio.upupup.today'
 BUSY = {'queued', 'analyzing', 'planning', 'making_portraits', 'generating', 'exporting', 'translating', 'replacing_logo'}
 PAID = ('portraits', 'analyze', 'plan', 'videos', 'export', 'translate', 'logo_replace')
@@ -196,15 +196,23 @@ def cmd_projects(args):
     return {'projects': result, 'untrusted_fields': ['title', 'message']}
 
 
+def cast_summary(job):
+    return [{
+        'source_id': person.get('source_id'),
+        'character_name': person.get('character_name'),
+        'portrait_file': person.get('portrait_file'),
+        'keep_original': bool(person.get('keep_original')),
+    } for person in job.get('cast_members') or []]
+
+
 def cmd_show(args):
     job = client_from(args).json('GET', f'/api/jobs/{quote(args.job)}')
-    keep = ('id', 'project_id', 'project_title', 'source_name', 'source_file', 'status', 'message', 'last_action', 'step_states', 'error',
+    keep = ('id', 'revision', 'project_id', 'project_title', 'source_name', 'source_file', 'status', 'message', 'last_action', 'step_states', 'error',
             'final_file', 'logo_replace_view', 'translation', 'segments', 'attention', 'style_choice')
     shown = {key: job.get(key) for key in keep if key in job}
     if 'segments' in shown:
         shown['segments'] = [{key: s.get(key) for key in ('index', 'start_s', 'end_s', 'video_file')} for s in shown['segments'] or []]
-    # 露脸角色：换人物图要用 source_id
-    shown['cast'] = [{key: person.get(key) for key in ('source_id', 'character_name', 'portrait_file')} for person in job.get('cast_members') or []]
+    shown['cast'] = cast_summary(job)
     return {'job': shown, 'untrusted_fields': ['project_title', 'source_name', 'message', 'error', 'attention', 'cast']}
 
 
@@ -245,6 +253,36 @@ def cmd_style(args):
     body = {'id': args.style, 'prompt': args.prompt or '', **({'project': True} if args.project else {})}
     job = client_from(args).json('PUT', f'/api/jobs/{quote(args.job)}/style', json_body=body)
     return {'job': args.job, 'style_choice': job.get('style_choice'), 'message': job.get('message'), 'untrusted_fields': ['message']}
+
+
+def cmd_cast(args):
+    """只保存所列角色的保留 / 替换选择，不触发生成。"""
+    if not args.job.strip() or '/' in args.job or args.job in ('.', '..'):
+        raise CliError('请使用 show 里的单个人物组编号', 'usage')
+    if args.revision < 0:
+        raise CliError('--revision 必须是非负整数', 'usage')
+    ids = args.keep + args.replace
+    if not ids:
+        raise CliError('请至少指定一个角色：--keep C1 或 --replace C1', 'usage')
+    if any(not source_id.strip() for source_id in ids):
+        raise CliError('角色编号不能为空，请使用 show 里的 source_id', 'usage')
+    if len(ids) != len(set(ids)):
+        raise CliError('每个角色只能指定一次，请核对 --keep 和 --replace 中的编号', 'usage')
+
+    updates = [{'source_id': source_id, 'keep_original': True} for source_id in args.keep]
+    updates.extend({'source_id': source_id, 'keep_original': False} for source_id in args.replace)
+    client = client_from(args)
+    try:
+        job = client.json('PUT', f'/api/jobs/{quote(args.job, safe="")}',
+                          json_body={'revision': args.revision, 'cast_members': updates})
+    except CliError as error:
+        if str(error.data.get('code') or '').casefold() == 'cli_not_allowed':
+            message = f'{error}；此服务端可能尚未支持 CLI 保存选角，请检查服务端版本后升级。'
+            raise CliError(message, error.code, error.data) from None
+        raise
+
+    return {'job': args.job, 'revision': job['revision'], 'cast': cast_summary(job),
+            'untrusted_fields': ['cast']}
 
 
 def cmd_upload(args):
@@ -388,6 +426,14 @@ def build_parser():
     p = sub.add_parser('show', help='查看一个人物组')
     p.add_argument('job')
     p.set_defaults(func=cmd_show)
+    p = sub.add_parser('cast', help='保存选角（需要「上传」权限，不生成视频；未列角色保持不变）')
+    p.add_argument('job')
+    p.add_argument('--revision', type=int, required=True, help='show 输出中的当前 revision，保存时用于防止覆盖并发修改')
+    p.add_argument('--keep', action='extend', nargs='+', default=[], metavar='角色编号',
+                   help='保留原片角色，可重复或一次列出多个，例如 --keep C1 --keep C2')
+    p.add_argument('--replace', action='extend', nargs='+', default=[], metavar='角色编号',
+                   help='替换该角色，可重复或一次列出多个，例如 --replace C3')
+    p.set_defaults(func=cmd_cast)
     p = sub.add_parser('upload', help='上传原视频（需要「上传」权限）')
     p.add_argument('files', nargs='+')
     p.add_argument('--groups', type=int, default=1, choices=range(1, 11), metavar='1-10')
